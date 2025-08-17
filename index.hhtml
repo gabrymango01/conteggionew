@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracciamento Consegne</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 700px;
+      margin: auto;
+      background-color: #f9f9f9;
+      color: #333;
+    }
+
+    h1, h2 {
+      color: #222;
+      text-align: center;
+    }
+
+    .input-box, .buttons {
+      margin: 20px 0;
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+
+    input, button {
+      margin-top: 5px;
+      padding: 10px;
+      font-size: 16px;
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .resoconto-mese {
+      background: #fff;
+      margin: 20px 0;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.05);
+    }
+
+    .resoconto-mese h3 {
+      margin-bottom: 10px;
+    }
+
+    ul {
+      list-style-type: none;
+      padding-left: 0;
+    }
+
+    .footer-buttons {
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>📦 Tracciamento Consegne</h1>
+
+  <div class="input-box">
+    <label for="data">Data:</label>
+    <input type="date" id="data" />
+
+    <label for="pacchi">Pacchi consegnati:</label>
+    <input type="number" id="pacchi" min="0" />
+
+    <button onclick="aggiungiConsegna()">Aggiungi Consegna</button>
+  </div>
+
+  <h2>📊 Resoconto Completo</h2>
+  <div id="tuttiResoconti"></div>
+
+  <div class="buttons footer-buttons">
+    <button onclick="salvaDati()">💾 Salva nel Browser</button>
+    <button onclick="scaricaJSON()">⬇️ Esporta Dati</button>
+  </div>
+
+  <script>
+    let consegne = JSON.parse(localStorage.getItem("consegne")) || {};
+
+    function aggiungiConsegna() {
+      const data = document.getElementById("data").value;
+      const pacchi = parseInt(document.getElementById("pacchi").value);
+
+      if (!data || isNaN(pacchi)) {
+        alert("⚠️ Inserisci una data valida e il numero di pacchi.");
+        return;
+      }
+
+      const mese = data.substring(0, 7); // "YYYY-MM"
+
+      if (!consegne[mese]) consegne[mese] = {};
+      consegne[mese][data] = pacchi;
+
+      localStorage.setItem("consegne", JSON.stringify(consegne));
+      aggiornaTuttiResoconti();
+    }
+
+    function aggiornaTuttiResoconti() {
+      const container = document.getElementById("tuttiResoconti");
+      container.innerHTML = "";
+
+      const mesi = Object.keys(consegne).sort();
+
+      if (mesi.length === 0) {
+        container.innerHTML = "<p>Nessun dato disponibile.</p>";
+        return;
+      }
+
+      mesi.forEach(mese => {
+        const dati = consegne[mese];
+        let totalePacchi = 0;
+        let giorniLavorati = 0;
+
+        let html = `<div class="resoconto-mese">
+          <h3>📅 Mese: ${mese}</h3>
+          <ul>`;
+
+        for (const giorno in dati) {
+          const pacchi = dati[giorno];
+          totalePacchi += pacchi;
+          giorniLavorati++;
+          html += `<li><strong>${giorno}</strong>: ${pacchi} pacchi</li>`;
+        }
+
+        const guadagno = giorniLavorati * 50;
+
+        html += `</ul>
+          <p><strong>Totale pacchi:</strong> ${totalePacchi}</p>
+          <p><strong>Giorni lavorati:</strong> ${giorniLavorati}</p>
+          <p><strong>Guadagno:</strong> €${guadagno}</p>
+        </div>`;
+
+        container.innerHTML += html;
+      });
+    }
+
+    function salvaDati() {
+      localStorage.setItem("consegne", JSON.stringify(consegne));
+      alert("✅ Dati salvati nel browser.");
+    }
+
+    function scaricaJSON() {
+      const dati = JSON.stringify(consegne, null, 2);
+      const blob = new Blob([dati], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "consegne.json";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    // Carica all'avvio
+    window.onload = aggiornaTuttiResoconti;
+  </script>
+</body>
+</html>
